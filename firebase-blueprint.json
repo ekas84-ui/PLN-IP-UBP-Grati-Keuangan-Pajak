@@ -1,0 +1,461 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna terautentikasi untuk dashboard PLN IP UBP Grati.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["staff"]
+        },
+        "demoSeeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "BudgetSettings": {
+      "title": "BudgetSettings",
+      "description": "Limit pagu anggaran bulanan Operasi dan Investasi per pengguna/unit.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "operasiLimit": {
+          "type": "number"
+        },
+        "investasiLimit": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "operasiLimit", "investasiLimit", "createdAt", "updatedAt"]
+    },
+    "VendorInvoice": {
+      "title": "VendorInvoice",
+      "description": "Dokumen tagihan vendor Operasi dan Investasi UBP Grati.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "vendorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Operasi", "Investasi"]
+        },
+        "weekBucket": {
+          "type": "string",
+          "enum": ["Minggu 1", "Minggu 2", "Minggu 3", "Minggu 4"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Paid", "Pending", "Verifikasi"]
+        },
+        "poNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "invoiceNo",
+        "vendorName",
+        "description",
+        "category",
+        "weekBucket",
+        "amount",
+        "dueDate",
+        "status",
+        "poNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PettyCashTransaction": {
+      "title": "PettyCashTransaction",
+      "description": "Transaksi mutasi kas kecil dan catatan bukti kuitansi.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "receiptNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "pic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Masuk", "Keluar"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "attachmentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "receiptNo",
+        "description",
+        "pic",
+        "type",
+        "amount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaxScheduleItem": {
+      "title": "TaxScheduleItem",
+      "description": "Jadwal kewajiban setor dan lapor pajak bulanan UBP Grati.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taxType": {
+          "type": "string",
+          "enum": ["PPh 21", "PPh 22", "PPh 23", "PPh 4(2)", "PPN", "PNBP", "PDRD", "Bea Meterai"]
+        },
+        "period": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "duePaymentDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dueFilingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "amountDue": {
+          "type": "number"
+        },
+        "amountPaid": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Sudah Lapor", "Sudah Setor", "Belum Setor", "Terlambat"]
+        },
+        "billingCode": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "taxType",
+        "period",
+        "description",
+        "duePaymentDate",
+        "dueFilingDate",
+        "amountDue",
+        "amountPaid",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaxInvoiceRecord": {
+      "title": "TaxInvoiceRecord",
+      "description": "Rekonsiliasi Faktur Pajak Masukan dan status Coretax DJP.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fakturNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "vendorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "npwp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "invoiceDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dpp": {
+          "type": "number"
+        },
+        "ppn": {
+          "type": "number"
+        },
+        "coretaxStatus": {
+          "type": "string",
+          "enum": ["Valid", "Perlu Revisi", "Sudah Dilaporkan"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fakturNumber",
+        "vendorName",
+        "npwp",
+        "invoiceDate",
+        "dpp",
+        "ppn",
+        "coretaxStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BankGuarantee": {
+      "title": "BankGuarantee",
+      "description": "Dokumen jaminan pelaksanaan, pemeliharaan, atau uang muka (Bank Garansi).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bgNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "guaranteeType": {
+          "type": "string",
+          "enum": ["Pelaksanaan", "Pemeliharaan", "Uang Muka"]
+        },
+        "vendorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "issuingBank": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "contractNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "amount": {
+          "type": "number"
+        },
+        "startDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "expiryDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bgNumber",
+        "guaranteeType",
+        "vendorName",
+        "issuingBank",
+        "contractNumber",
+        "amount",
+        "startDate",
+        "expiryDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna dan penanda apakah data simulasi sudah dimuat."
+    },
+    "/budget_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BudgetSettings" },
+      "description": "Konfigurasi limit pagu anggaran bulanan Operasi & Investasi."
+    },
+    "/vendor_invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/VendorInvoice" },
+      "description": "Koleksi tagihan vendor Operasi dan Investasi."
+    },
+    "/petty_cash/{transactionId}": {
+      "schema": { "$ref": "#/entities/PettyCashTransaction" },
+      "description": "Koleksi transaksi kas kecil UBP Grati."
+    },
+    "/tax_schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/TaxScheduleItem" },
+      "description": "Koleksi jadwal batas waktu setor & lapor pajak bulanan."
+    },
+    "/tax_invoices/{fakturId}": {
+      "schema": { "$ref": "#/entities/TaxInvoiceRecord" },
+      "description": "Koleksi rekonsiliasi Faktur Pajak & status Coretax."
+    },
+    "/bank_guarantees/{guaranteeId}": {
+      "schema": { "$ref": "#/entities/BankGuarantee" },
+      "description": "Koleksi monitoring Bank Garansi vendor."
+    }
+  }
+}

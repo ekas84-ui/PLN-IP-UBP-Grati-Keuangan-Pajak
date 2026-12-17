@@ -1,0 +1,318 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAllowedEmail() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'ekas84@gmail.com';
+    }
+
+    function isAdmin() {
+      return isAllowedEmail() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'ekas84@gmail.com'
+      );
+    }
+
+    function isValidIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role == 'staff'
+        && data.demoSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBudgetSettings(data) {
+      return data.keys().hasAll(['ownerId', 'operasiLimit', 'investasiLimit', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'operasiLimit', 'investasiLimit', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.operasiLimit is number && data.operasiLimit > 0
+        && data.investasiLimit is number && data.investasiLimit > 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVendorInvoice(data) {
+      return data.keys().hasAll(['ownerId', 'invoiceNo', 'vendorName', 'description', 'category', 'weekBucket', 'amount', 'dueDate', 'status', 'poNumber', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'invoiceNo', 'vendorName', 'description', 'category', 'weekBucket', 'amount', 'dueDate', 'status', 'poNumber', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.invoiceNo is string && data.invoiceNo.size() >= 1 && data.invoiceNo.size() <= 80
+        && data.vendorName is string && data.vendorName.size() >= 1 && data.vendorName.size() <= 160
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 300
+        && data.category in ['Operasi', 'Investasi']
+        && data.weekBucket in ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4']
+        && data.amount is number && data.amount >= 0
+        && isValidIsoDate(data.dueDate)
+        && data.status in ['Paid', 'Pending', 'Verifikasi']
+        && data.poNumber is string && data.poNumber.size() >= 1 && data.poNumber.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPettyCash(data) {
+      return data.keys().hasAll(['ownerId', 'date', 'receiptNo', 'description', 'pic', 'type', 'amount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'receiptNo', 'description', 'pic', 'type', 'amount', 'attachmentName', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidIsoDate(data.date)
+        && data.receiptNo is string && data.receiptNo.size() >= 1 && data.receiptNo.size() <= 80
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 300
+        && data.pic is string && data.pic.size() >= 1 && data.pic.size() <= 120
+        && data.type in ['Masuk', 'Keluar']
+        && data.amount is number && data.amount >= 0
+        && isValidOptionalString(data, 'attachmentName', 200)
+        && isValidOptionalString(data, 'notes', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaxSchedule(data) {
+      return data.keys().hasAll(['ownerId', 'taxType', 'period', 'description', 'duePaymentDate', 'dueFilingDate', 'amountDue', 'amountPaid', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'taxType', 'period', 'description', 'duePaymentDate', 'dueFilingDate', 'amountDue', 'amountPaid', 'status', 'billingCode', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.taxType in ['PPh 21', 'PPh 22', 'PPh 23', 'PPh 4(2)', 'PPN', 'PNBP', 'PDRD', 'Bea Meterai']
+        && data.period is string && data.period.size() >= 1 && data.period.size() <= 60
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 300
+        && isValidIsoDate(data.duePaymentDate)
+        && isValidIsoDate(data.dueFilingDate)
+        && data.amountDue is number && data.amountDue >= 0
+        && data.amountPaid is number && data.amountPaid >= 0
+        && data.status in ['Sudah Lapor', 'Sudah Setor', 'Belum Setor', 'Terlambat']
+        && isValidOptionalString(data, 'billingCode', 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaxInvoice(data) {
+      return data.keys().hasAll(['ownerId', 'fakturNumber', 'vendorName', 'npwp', 'invoiceDate', 'dpp', 'ppn', 'coretaxStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'fakturNumber', 'vendorName', 'npwp', 'invoiceDate', 'dpp', 'ppn', 'coretaxStatus', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.fakturNumber is string && data.fakturNumber.size() >= 1 && data.fakturNumber.size() <= 60
+        && data.vendorName is string && data.vendorName.size() >= 1 && data.vendorName.size() <= 160
+        && data.npwp is string && data.npwp.size() >= 1 && data.npwp.size() <= 40
+        && isValidIsoDate(data.invoiceDate)
+        && data.dpp is number && data.dpp >= 0
+        && data.ppn is number && data.ppn >= 0
+        && data.coretaxStatus in ['Valid', 'Perlu Revisi', 'Sudah Dilaporkan']
+        && isValidOptionalString(data, 'notes', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBankGuarantee(data) {
+      return data.keys().hasAll(['ownerId', 'bgNumber', 'guaranteeType', 'vendorName', 'issuingBank', 'contractNumber', 'amount', 'startDate', 'expiryDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'bgNumber', 'guaranteeType', 'vendorName', 'issuingBank', 'contractNumber', 'amount', 'startDate', 'expiryDate', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.bgNumber is string && data.bgNumber.size() >= 1 && data.bgNumber.size() <= 80
+        && data.guaranteeType in ['Pelaksanaan', 'Pemeliharaan', 'Uang Muka']
+        && data.vendorName is string && data.vendorName.size() >= 1 && data.vendorName.size() <= 160
+        && data.issuingBank is string && data.issuingBank.size() >= 1 && data.issuingBank.size() <= 120
+        && data.contractNumber is string && data.contractNumber.size() >= 1 && data.contractNumber.size() <= 80
+        && data.amount is number && data.amount >= 0
+        && isValidIsoDate(data.startDate)
+        && isValidIsoDate(data.expiryDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules (Restricted strictly to verified allowlisted email) ---
+    match /test/connection {
+      allow get: if isAllowedEmail();
+      allow list, write: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isAllowedEmail() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isAllowedEmail() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAllowedEmail()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAllowedEmail()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin())
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'demoSeeded', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /budget_settings/{settingId} {
+      allow get: if isAllowedEmail() && isValidId(settingId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAllowedEmail() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAllowedEmail()
+        && isValidId(settingId)
+        && isValidBudgetSettings(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAllowedEmail()
+        && isValidId(settingId)
+        && isValidBudgetSettings(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['operasiLimit', 'investasiLimit', 'updatedAt']);
+      allow delete: if isAllowedEmail() && isValidId(settingId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /vendor_invoices/{invoiceId} {
+      allow get: if isAllowedEmail() && isValidId(invoiceId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAllowedEmail() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAllowedEmail()
+        && isValidId(invoiceId)
+        && isValidVendorInvoice(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAllowedEmail()
+        && isValidId(invoiceId)
+        && isValidVendorInvoice(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['invoiceNo', 'vendorName', 'description', 'category', 'weekBucket', 'amount', 'dueDate', 'status', 'poNumber', 'updatedAt'])
+        );
+      allow delete: if isAllowedEmail() && isValidId(invoiceId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /petty_cash/{transactionId} {
+      allow get: if isAllowedEmail() && isValidId(transactionId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAllowedEmail() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAllowedEmail()
+        && isValidId(transactionId)
+        && isValidPettyCash(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAllowedEmail()
+        && isValidId(transactionId)
+        && isValidPettyCash(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['date', 'receiptNo', 'description', 'pic', 'type', 'amount', 'attachmentName', 'notes', 'updatedAt'])
+        );
+      allow delete: if isAllowedEmail() && isValidId(transactionId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /tax_schedules/{scheduleId} {
+      allow get: if isAllowedEmail() && isValidId(scheduleId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAllowedEmail() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAllowedEmail()
+        && isValidId(scheduleId)
+        && isValidTaxSchedule(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAllowedEmail()
+        && isValidId(scheduleId)
+        && isValidTaxSchedule(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['taxType', 'period', 'description', 'duePaymentDate', 'dueFilingDate', 'amountDue', 'amountPaid', 'status', 'billingCode', 'updatedAt'])
+        );
+      allow delete: if isAllowedEmail() && isValidId(scheduleId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /tax_invoices/{fakturId} {
+      allow get: if isAllowedEmail() && isValidId(fakturId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAllowedEmail() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAllowedEmail()
+        && isValidId(fakturId)
+        && isValidTaxInvoice(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAllowedEmail()
+        && isValidId(fakturId)
+        && isValidTaxInvoice(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['fakturNumber', 'vendorName', 'npwp', 'invoiceDate', 'dpp', 'ppn', 'coretaxStatus', 'notes', 'updatedAt'])
+        );
+      allow delete: if isAllowedEmail() && isValidId(fakturId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /bank_guarantees/{guaranteeId} {
+      allow get: if isAllowedEmail() && isValidId(guaranteeId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAllowedEmail() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAllowedEmail()
+        && isValidId(guaranteeId)
+        && isValidBankGuarantee(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAllowedEmail()
+        && isValidId(guaranteeId)
+        && isValidBankGuarantee(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['bgNumber', 'guaranteeType', 'vendorName', 'issuingBank', 'contractNumber', 'amount', 'startDate', 'expiryDate', 'updatedAt'])
+        );
+      allow delete: if isAllowedEmail() && isValidId(guaranteeId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}
